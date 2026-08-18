@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOJA OFICIAL - Painel do Vendedor & Checkout</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script>
+        (function() {
+            emailjs.init("EcuzoQWiIEHS2DIof");
+        })();
+    </script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #050807; color: #e0e6ed; min-height: 100vh; padding-bottom: 90px; overflow-x: hidden; }
+        
+        #toast { visibility: hidden; min-width: 250px; background-color: #00e676; color: #050807; text-align: center; border-radius: 6px; padding: 16px; position: fixed; z-index: 3000; right: 30px; top: 30px; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+
+        .app-header { display: flex; justify-content: space-between; align-items: center; padding: 20px; background: #050807; border-bottom: 1px solid #121615; }
+        .user-info { display: flex; align-items: center; gap: 12px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: #00e676; display: flex; justify-content: center; align-items: center; font-weight: bold; color: #000; overflow: hidden; cursor: pointer; }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .user-name { font-size: 0.95rem; font-weight: 600; color: #fff; cursor: pointer; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        
+        .cart-btn { background: #121615; border: 1px solid #1c2321; color: #00e676; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+        .cart-badge { background: #00e676; color: #000; border-radius: 50%; padding: 2px 6px; font-size: 0.75rem; }
+        
+        .add-product-header-btn { background: #00e676; border: none; color: #000; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+        .add-product-header-btn:hover { background: #00c853; }
+
+        .dashboard-container { max-width: 600px; margin: 0 auto; padding: 20px 15px; }
+
+        .action-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 25px; }
+        .action-btn { background: #121615; border: 1px solid #1c2321; border-radius: 12px; padding: 15px 5px; text-align: center; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 0.8rem; }
+        .action-btn:hover { background: #1a201e; }
+        .action-icon { font-size: 1.2rem; }
+
+        .section-title { font-size: 0.9rem; font-weight: bold; color: #fff; margin-bottom: 15px; }
+        
+        .search-input { width: 100%; padding: 12px 20px; font-size: 0.9rem; background: #050807; border: 1px solid #1c2321; border-radius: 25px; color: #fff; outline: none; }
+        .search-input:focus { border-color: #00e676; }
+
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
+        .product-card { background: #121615; border: 1px solid #1c2321; border-radius: 12px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; }
+        .product-card img { width: 100%; height: 130px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; }
+        
+        .btn-main { width: 100%; padding: 12px; background: #00e676; color: #000; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 8px; font-size: 0.9rem; transition: background 0.2s; }
+        .btn-main:hover { background: #00c853; }
+        .btn-secondary { background: transparent; border: 1px solid #1c2321; color: #a0aec0; padding: 8px; border-radius: 6px; cursor: pointer; width: 100%; margin-top: 5px; font-size: 0.85rem; }
+        .btn-edit { background: transparent; border: 1px solid #00e676; color: #00e676; padding: 8px; border-radius: 6px; cursor: pointer; margin-top: 5px; width: 100%; font-weight: bold; font-size: 0.85rem; }
+        .btn-danger { background: transparent; border: 1px solid #ff5555; color: #ff5555; padding: 10px; border-radius: 6px; cursor: pointer; margin-top: 10px; width: 100%; font-weight: bold; font-size: 0.85rem; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 2500; }
+        .auth-card { background: #121615; border: 1px solid #1c2321; border-radius: 16px; padding: 25px; width: 90%; max-width: 480px; text-align: center; max-height: 85vh; overflow-y: auto; }
+        .fullscreen-modal { background: #050807; width: 100vw; height: 100vh; max-width: 100%; max-height: 100%; border-radius: 0; padding: 20px; display: flex; flex-direction: column; text-align: left; overflow-y: auto; }
+        .large-modal-card { background: #121615; border: 1px solid #1c2321; border-radius: 16px; padding: 25px; width: 95%; max-width: 900px; height: 85vh; text-align: center; display: flex; flex-direction: column; }
+        
+        input, textarea, select { width: 100%; padding: 10px; background: #050807; border: 1px solid #1c2321; border-radius: 6px; color: #fff; margin-bottom: 10px; font-size: 0.85rem; }
+        .cart-item { display: flex; align-items: center; justify-content: space-between; padding: 10px; background: #050807; border-radius: 6px; margin-bottom: 8px; border: 1px solid #1c2321; text-align: left; }
+        .qrcode-container { display: flex; justify-content: center; margin: 15px 0; padding: 10px; background: white; border-radius: 8px; }
+
+        .manage-products-container { flex: 1; overflow-y: auto; padding-right: 5px; margin-top: 10px; }
+        .manage-product-item { display: flex; align-items: center; gap: 12px; background: #050807; border: 1px solid #1c2321; border-radius: 10px; padding: 12px; margin-bottom: 10px; text-align: left; }
+        .manage-product-item img { width: 60px; height: 60px; border-radius: 6px; object-fit: cover; }
+        .manage-product-info { flex: 1; }
+        .manage-product-info h5 { color: #fff; font-size: 0.95rem; }
+        .manage-product-info p { color: #00e676; font-size: 0.85rem; font-weight: bold; }
+        .manage-product-actions { display: flex; flex-direction: column; gap: 6px; min-width: 130px; }
+
+        .metrics-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 15px 0; text-align: left; max-height: 60vh; overflow-y: auto; }
+        .metric-box { background: #050807; border: 1px solid #1c2321; border-radius: 10px; padding: 15px; }
+        .metric-label { font-size: 0.85rem; color: #00e676; font-weight: bold; margin-bottom: 8px; }
+        .metric-item-row { display: flex; justify-content: space-between; font-size: 0.8rem; color: #a0aec0; padding: 4px 0; border-bottom: 1px solid #121615; }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #0a0d0c; border-top: 1px solid #121615; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; padding: 12px 0; z-index: 2000; }
+        .nav-item-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+        .circular-btn { background: #00e676; width: 48px; height: 48px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.3rem; color: #000; border: 3px solid #050807; cursor: pointer; transition: transform 0.2s; box-shadow: 0 4px 10px rgba(0,230,118,0.3); }
+        .circular-btn:hover { transform: scale(1.05); }
+        .nav-label { color: #a0aec0; font-size: 0.75rem; text-align: center; }
+        
+        .auth-tab-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        .auth-tab { flex: 1; padding: 8px; background: transparent; border: 1px solid #1c2321; color: #a0aec0; border-radius: 6px; cursor: pointer; }
+        .auth-tab.active { background: #00e676; color: #000; font-weight: bold; border-color: #00e676; }
+        
+        .forgot-password-link { display: inline-block; margin-top: 10px; color: #00e676; font-size: 0.85rem; cursor: pointer; text-decoration: underline; background: none; border: none; }
+        .forgot-password-link:hover { color: #00c853; }
+        
+        .quick-access-list { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; width: 100%; }
+        .quick-access-item { background: #121615; border: 1px solid #1c2321; border-radius: 10px; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; color: #fff; cursor: pointer; font-size: 0.9rem; }
+        .quick-access-item:hover { background: #1a201e; }
+        
+        .invoice-box { background: #050807; border: 1px solid #1c2321; border-radius: 8px; padding: 12px; text-align: left; margin-top: 10px; font-size: 0.8rem; color: #a0aec0; }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <!-- MODAL DE LOGIN / CADASTRO -->
+    <div class="modal-overlay" id="authOverlay" style="display: none;">
+        <div class="auth-card">
+            <h3 style="color:#00e676; margin-bottom: 15px;" id="authTitle">Acessar Conta</h3>
+            <div class="auth-tab-group" id="authTabGroupContainer">
+                <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Entrar</button>
+                <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Criar Conta</button>
+            </div>
+            
+            <form id="authForm">
+                <input type="text" id="authName" placeholder="Seu Nome Completo" style="display: none;">
+                <input type="email" id="authEmail" placeholder="E-mail" required>
+                <input type="tel" id="authPhone" placeholder="Número de Telefone do Vendedor (WhatsApp)" style="display: none;">
+                <input type="password" id="authPassword" placeholder="Senha" required>
+                <button type="submit" class="btn-main" id="authSubmitBtn">Entrar</button>
+            </form>
+            <button type="button" class="forgot-password-link" id="btnOpenForgot" onclick="openForgotPasswordModal()">Esqueci minha senha</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE RECUPERAÇÃO DE SENHA -->
+    <div class="modal-overlay" id="forgotPasswordModal" style="display: none;">
+        <div class="auth-card">
+            <h3 style="color:#00e676; margin-bottom: 15px;">Recuperar Senha</h3>
+            <p style="font-size: 0.8rem; color: #a0aec0; margin-bottom: 15px;">Insira seu nome, e-mail cadastrado e defina sua nova senha.</p>
+            <form id="forgotPasswordForm">
+                <input type="text" id="forgotName" placeholder="Seu Nome Completo" required>
+                <input type="email" id="forgotEmail" placeholder="E-mail cadastrado" required>
+                <input type="password" id="forgotNewPassword" placeholder="Nova Senha" required>
+                <button type="submit" class="btn-main">Salvar Nova Senha</button>
+                <button type="button" class="btn-secondary" onclick="closeModal('forgotPasswordModal'); openModal('authOverlay');">Voltar ao Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE NOTIFICAÇÕES -->
+    <div class="modal-overlay" id="notificationModal" style="display: none;">
+        <div class="auth-card" style="max-width: 420px; height: 85vh; display: flex; flex-direction: column;">
+            <h3 style="color:#00e676; margin-bottom: 10px;">🔔 Notificações</h3>
+            <div id="notificationsList" style="flex: 1; overflow-y: auto; text-align: left; margin: 10px 0; border: 1px solid #1c2321; border-radius: 6px; padding: 5px;"></div>
+            
+            <div style="border-top: 1px solid #1c2321; padding-top: 10px; text-align: left;">
+                <label style="font-size: 0.75rem; color:#a0aec0; display: block; margin-bottom: 4px;">Som de Alerta Padrão:</label>
+                <select id="soundSelector" onchange="previewSound(this.value)" style="margin-bottom: 10px;">
+                    <option value="cakto">LOJA OFICIAL (Venda Aprovada)</option>
+                    <option value="beep">Beep Padrão</option>
+                    <option value="chime">Sino (Chime)</option>
+                    <option value="digital">Digital</option>
+                    <option value="custom">Personalizado</option>
+                </select>
+
+                <label style="font-size: 0.75rem; color:#a0aec0; display: block; margin-bottom: 4px;">Ou carregar áudio personalizado:</label>
+                <input type="file" id="customAudioInput" accept="audio/*" style="margin-bottom: 8px; font-size: 0.75rem; padding: 6px;">
+                <button type="button" class="btn-main" style="background-color: #007bff; color: #fff; margin-top: 0; margin-bottom: 8px;" onclick="playCustomAudioFile()">🎵 Tocar Áudio Personalizado</button>
+                
+                <button type="button" id="btnSaveCustomAudio" class="btn-main" style="background-color: #555; color: #aaa; margin-top: 0; margin-bottom: 10px; cursor: not-allowed;" disabled onclick="saveCustomAudioSetting()">💾 Salvar Som Personalizado</button>
+
+                <button class="btn-secondary" onclick="closeModal('notificationModal')">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <header class="app-header">
+        <div class="user-info">
+            <div class="avatar" id="avatarContainer" onclick="openAccountFullscreen()">
+                <span id="avatarInitials">LO</span>
+            </div>
+            <span class="user-name" id="displayHeaderUser" onclick="openAccountFullscreen()">Olá, Visitante</span>
+        </div>
+        <div class="header-actions">
+            <button class="add-product-header-btn" onclick="openModal('addProductModal')">➕ Adicionar Produto</button>
+            <button class="cart-btn" onclick="openCart()">🛒 <span class="cart-badge" id="cartBadgeCount">0</span></button>
+            <span style="cursor:pointer;" onclick="openNotifications()" title="Ver Notificações">🔔</span>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        <div class="section-title">Produtos Disponíveis</div>
+        <div class="products-grid" id="productsGrid"></div>
+    </div>
+
+    <!-- PAINEL DA CONTA DO VENDEDOR -->
+    <div class="modal-overlay" id="accountFullscreenModal" style="display: none; align-items: flex-start; justify-content: flex-start; z-index: 2800;">
+        <div class="fullscreen-modal">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #121615; padding-bottom: 15px;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div class="avatar" id="fullscreenAvatarContainer" style="width: 48px; height: 48px;">
+                        <span id="fullscreenAvatarInitials">LO</span>
+                    </div>
+                    <div>
+                        <h3 style="color:#fff; font-size: 1.1rem;" id="fullscreenUserName">Visitante</h3>
+                        <p style="color:#a0aec0; font-size: 0.8rem;" id="fullscreenUserEmail">email@exemplo.com</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-secondary" style="width: auto; padding: 8px 16px; margin-top: 0;" onclick="closeModal('accountFullscreenModal')">✕ Fechar</button>
+            </div>
+
+            <div style="max-width: 600px; width: 100%; margin: 0 auto;">
+                <div style="background: #121615; border: 1px solid #1c2321; border-radius: 16px; padding: 20px; margin-bottom: 25px;">
+                    <div style="font-size: 0.85rem; color: #a0aec0; margin-bottom: 8px;">Faturamento do Vendedor</div>
+                    <div style="color: #fff; font-size: 1.8rem; font-weight: bold; margin-bottom: 6px;" id="accountRevenueDisplay">R$ 0,00</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #a0aec0; margin-bottom: 12px;">
+                        <span id="accountMetaText">de R$ 10.000,00</span>
+                        <span id="accountPercentText" style="font-weight: bold; color: #fff;">0% da meta</span>
+                    </div>
+                    <div style="width: 100%; background: #050807; height: 6px; border-radius: 3px; overflow: hidden; margin-bottom: 15px; border: 1px solid #1c2321;">
+                        <div id="accountProgressBar" style="width: 0%; height: 100%; background: #00e676; transition: width 0.3s;"></div>
+                    </div>
+                    
+                    <div style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 10px;" onclick="openReportModalFromAccount()">
+                        <span style="font-size: 0.8rem; color: #ffb74d;" id="accountSubMetaText">Faltam R$ 10.000,00 para o próximo nível</span>
+                        <span style="color: #a0aec0; font-size: 0.9rem;">›</span>
+                    </div>
+
+                    <div id="invoicePanelSection" style="margin-top: 15px; border-top: 1px solid #1c2321; padding-top: 12px;">
+                        <div style="font-size: 0.8rem; font-weight: bold; color: #00e676; margin-bottom: 5px;">📄 Notas Fiscais e Dados de Compradores</div>
+                        <div id="invoiceContainerList" style="max-height: 150px; overflow-y: auto;">
+                            <p style="font-size: 0.75rem; color: #a0aec0;">Nenhuma nota fiscal gerada ainda.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-grid" style="margin-bottom: 25px;">
+                    <button class="action-btn" onclick="openReportModalFromAccount()">
+                        <span class="action-icon">📊</span>
+                        <span>Relatórios</span>
+                    </button>
+                    <button class="action-btn" onclick="openMetricsModalFromAccount()">
+                        <span class="action-icon">📈</span>
+                        <span>Métricas</span>
+                    </button>
+                </div>
+
+                <div class="section-title">Acesso Rápido</div>
+                <div class="quick-access-list">
+                    <div class="quick-access-item" onclick="openReportModalFromAccount()">
+                        <span>📊 Tabela de Níveis e Metas</span>
+                        <span style="color: #a0aec0;">›</span>
+                    </div>
+                    <div class="quick-access-item" onclick="closeModal('accountFullscreenModal'); openManageModal();">
+                        <span>📦 Painel Central de Produtos</span>
+                        <span style="color: #a0aec0;">›</span>
+                    </div>
+                    <div class="quick-access-item" onclick="closeModal('accountFullscreenModal'); openModal('supportModal');">
+                        <span>🎧 Suporte Super Rápido</span>
+                        <span style="color: #a0aec0;">›</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PAINEL CENTRAL GLOBAL -->
+    <div class="modal-overlay" id="manageModal" style="display: none;">
+        <div class="large-modal-card">
+            <h3 style="color:#00e676; margin-bottom: 5px; font-size: 1.3rem;">🌐 Painel Central LOJA OFICIAL</h3>
+            <p style="font-size: 0.8rem; color: #a0aec0; margin-bottom: 15px;">Gerenciamento de produtos da plataforma.</p>
+            <input type="text" id="manageSearchInput" class="search-input" placeholder="🔍 Buscar por produto ou vendedor..." oninput="renderManageProducts()" style="margin-bottom: 15px;">
+            <div class="manage-products-container" id="manageProductsList"></div>
+            <button type="button" class="btn-secondary" onclick="closeModal('manageModal')" style="margin-top: 15px; max-width: 200px; align-self: center;">Fechar Janela</button>
+        </div>
+    </div>
+
+    <!-- JANELA DE CONFIGURAÇÕES -->
+    <div class="modal-overlay" id="settingsModal" style="display: none;">
+        <div class="auth-card" style="text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="color:#00e676; margin-bottom: 0;">⚙️ Configurações / Ajustes</h3>
+                <span style="font-size: 20px; cursor: pointer; color: #aaa;" onclick="closeModal('settingsModal')">&times;</span>
+            </div>
+            <form id="fullscreenSettingsForm">
+                <label style="display:block; font-size:0.8rem; color:#a0aec0; margin-bottom:5px;">Foto de Perfil (Temporária):</label>
+                <input type="file" id="fsProfilePicInput" accept="image/*">
+                <label style="display:block; font-size:0.8rem; color:#a0aec0; margin-bottom:5px; margin-top:5px;">Nome do Vendedor:</label>
+                <input type="text" id="fsSettingsUserName" placeholder="Seu Nome Completo" required>
+                <label style="display:block; font-size:0.8rem; color:#a0aec0; margin-bottom:5px; margin-top:5px;">Telefone do Vendedor (WhatsApp):</label>
+                <input type="tel" id="fsSettingsUserPhone" placeholder="(XX) 9XXXX-XXXX" required>
+                <button type="submit" class="btn-main">Salvar Alterações</button>
+                <button type="button" class="btn-danger" onclick="logoutUser()">🚪 Sair da Conta</button>
+            </form>
+            <button type="button" class="btn-secondary" style="margin-top: 10px;" onclick="closeModal('settingsModal')">Fechar</button>
+        </div>
+    </div>
+
+    <!-- MODAL DE MÉTRICAS -->
+    <div class="modal-overlay" id="metricsModal" style="display: none;">
+        <div class="auth-card" style="max-width: 550px;">
+            <h3 style="color:#00e676; margin-bottom: 5px;">📈 Métricas Detalhadas por Período</h3>
+            <p style="font-size: 0.8rem; color: #a0aec0; margin-bottom: 10px;">Valor total das vendas de cada produto filtradas por tempo.</p>
+            <div class="metrics-grid" id="metricsGridContent"></div>
+            <button type="button" class="btn-secondary" onclick="closeModal('metricsModal')" style="margin-top: 15px;">Fechar</button>
+        </div>
+    </div>
+
+    <!-- RELATÓRIO E TABELA DE NÍVEIS -->
+    <div class="modal-overlay" id="reportModal" style="display: none;">
+        <div class="auth-card" style="max-width: 550px;">
+            <h3 style="color:#00e676; margin-bottom: 10px;">📊 Níveis de Faturamento</h3>
+            <p style="font-size: 0.8rem; color: #a0aec0; margin-bottom: 10px;">Acompanhe todos os níveis e metas de faturamento da plataforma.</p>
+            <div style="max-height: 250px; overflow-y: auto; border: 1px solid #1c2321; border-radius: 8px; margin-bottom: 15px;">
+                <table class="levels-table" style="width: 100%; border-collapse: collapse; font-size: 0.8rem; text-align: left;">
+                    <thead>
+                        <tr>
+                            <th style="padding: 8px; border-bottom: 1px solid #1c2321; color: #00e676;">Nível</th>
+                            <th style="padding: 8px; border-bottom: 1px solid #1c2321; color: #00e676;">Meta de Faturamento (R$)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="levelsTableBody"></tbody>
+                </table>
+            </div>
+            <button type="button" class="btn-secondary" onclick="closeModal('reportModal')">Fechar</button>
+        </div>
+    </div>
+
+    <!-- CADASTRO DE PRODUTO INSTANTÂNEO -->
+    <div class="modal-overlay" id="addProductModal" style="display: none;">
+        <div class="auth-card">
+            <h3 style="color:#00e676; margin-bottom: 15px;">Cadastrar Novo Produto</h3>
+            <form id="productForm">
+                <input type="text" id="sellerName" placeholder="Nome do Vendedor" required>
+                <input type="tel" id="sellerPhoneInput" placeholder="Número de Telefone (WhatsApp) do Proprietário" required>
+                <input type="text" id="pixKey" placeholder="Chave Pix" required>
+                <textarea id="pixPayloadInput" placeholder="Código Pix Copia e Cola (Opcional)"></textarea>
+                
+                <label style="display:block; text-align:left; font-size:0.75rem; color:#a0aec0; margin-bottom:4px;">Imagem do Produto:</label>
+                <input type="file" id="prodImgInput" accept="image/*" required>
+
+                <input type="text" id="prodName" placeholder="Nome do Produto" required style="margin-top: 8px;">
+                <textarea id="prodDesc" placeholder="Descrição"></textarea>
+                <input type="number" id="prodPrice" placeholder="Preço (R$)" step="0.01" required>
+                <button type="submit" class="btn-main">Salvar e Publicar</button>
+                <button type="button" class="btn-secondary" onclick="closeModal('addProductModal')">Cancelar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- EDITAR PRODUTO -->
+    <div class="modal-overlay" id="editProductOverlay" style="display: none;">
+        <div class="auth-card">
+            <h3 style="color:#00e676; margin-bottom: 15px;">Editar Produto</h3>
+            <form id="editProductForm">
+                <input type="hidden" id="editProdId">
+                <input type="text" id="editSellerName" placeholder="Nome do Vendedor" required>
+                <input type="tel" id="editSellerPhone" placeholder="Número de Telefone (WhatsApp) do Proprietário" required>
+                <input type="text" id="editPixKey" placeholder="Chave Pix" required>
+                <textarea id="editPixPayloadInput" placeholder="Código Pix Copia e Cola"></textarea>
+                
+                <label style="display:block; text-align:left; font-size:0.75rem; color:#a0aec0; margin-bottom:4px;">Nova Imagem do Produto:</label>
+                <input type="file" id="editProdImgInput" accept="image/*">
+
+                <input type="text" id="editProdName" placeholder="Nome do Produto" required style="margin-top: 8px;">
+                <textarea id="editProdDesc" placeholder="Descrição"></textarea>
+                <input type="number" id="editProdPrice" placeholder="Preço (R$)" step="0.01" required>
+                <button type="submit" class="btn-main">Salvar Alterações</button>
+                <button type="button" class="btn-secondary" onclick="closeModal('editProductOverlay')">Cancelar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SUPORTE -->
+    <div class="modal-overlay" id="supportModal" style="display: none;">
+        <div class="auth-card">
+            <h3 style="color:#00e676; margin-bottom: 10px;">🎧 Suporte Super Rápido</h3>
+            <p style="font-size: 0.8rem; color:#a0aec0; margin-bottom: 15px;">Sua dúvida será enviada diretamente para o nosso e-mail.</p>
+            <textarea id="supportMessage" placeholder="Escreva sua dúvida aqui..." rows="4"></textarea>
+            <button type="button" class="btn-main" id="btnSendSupport" onclick="sendSupportMessageDirect()">Enviar Mensagem</button>
+            <button type="button" class="btn-secondary" onclick="closeModal('supportModal')">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- CARRINHO -->
+    <div class="modal-overlay" id="cartOverlay" style="display: none;">
+        <div class="auth-card">
+            <h3 style="color:#00e676; margin-bottom: 15px;">🛒 Seu Carrinho</h3>
+            <div id="cartItemsList"></div>
+            <h4 id="cartTotalText" style="margin: 15px 0;">Total: R$ 0,00</h4>
+            <button type="button" class="btn-main" onclick="proceedToCheckoutFromCart()">Ir para Cadastro do Cliente</button>
+            <button type="button" class="btn-secondary" onclick="closeModal('cartOverlay')">Fechar</button>
+        </div>
+    </div>
+
+    <!-- CADASTRO DO CLIENTE -->
+    <div class="modal-overlay" id="clientModal" style="display: none;">
+        <div class="auth-card" style="text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="color:#00e676; margin-bottom: 0;">Finalize seu Cadastro</h3>
+                <span class="close-btn" style="font-size: 24px; cursor: pointer; color: #aaa;" onclick="closeModal('clientModal')">&times;</span>
+            </div>
+            <p style="font-size: 0.85rem; color: #a0aec0; margin-bottom: 15px;">Insira seus dados completos para a emissão da fatura:</p>
+            
+            <form id="checkoutForm">
+                <label style="display: block; margin-top: 8px; font-size: 12px; color:#fff;">Nome Completo:</label>
+                <input type="text" id="clientNameInput" required placeholder="Nome completo do comprador">
+
+                <label style="display: block; margin-top: 8px; font-size: 12px; color:#fff;">E-mail:</label>
+                <input type="email" id="clientEmailInput" required placeholder="seu@email.com">
+
+                <label style="display: block; margin-top: 8px; font-size: 12px; color:#fff;">Número de Telefone (WhatsApp):</label>
+                <input type="tel" id="clientPhoneInput" required placeholder="(XX) 9XXXX-XXXX">
+
+                <label style="display: block; margin-top: 8px; font-size: 12px; color:#fff;">CPF ou CNPJ:</label>
+                <input type="text" id="clientDocInput" required placeholder="000.000.000-00">
+
+                <label style="display: block; margin-top: 8px; font-size: 12px; color:#fff;">Endereço Completo:</label>
+                <input type="text" id="clientAddressInput" required placeholder="Ex: Rua A, 123, Centro, São Paulo - SP">
+
+                <button type="submit" class="btn-main" style="background-color: #007bff; color: white; margin-top: 15px;">Continuar para o Pagamento</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- CHECKOUT PIX -->
+    <div class="modal-overlay" id="checkoutOverlay" style="display: none;">
+        <div class="auth-card">
+            <h3 style="color:#00e676; margin-bottom: 10px;">💳 Pagamento via Pix</h3>
+            <p id="checkoutDetailsText" style="font-size: 0.85rem; color:#a0aec0; margin-bottom: 15px;"></p>
+            <div id="checkoutSummary">
+                <div class="qrcode-container" id="qrcode"></div>
+                <button type="button" class="btn-main" id="btnCopyPix" onclick="copyPixToClipboard()">Copiar Código Pix</button>
+                <button type="button" class="btn-main" style="background-color: #007bff; color: #fff; margin-top: 10px;" onclick="notifySellerPaymentDone()">✅ Já Efetuei o Pagamento</button>
+            </div>
+            <button type="button" class="btn-secondary" onclick="closeModal('checkoutOverlay')" style="margin-top: 15px;">Fechar</button>
+        </div>
+    </div>
+
+    <!-- NAVEGAÇÃO INFERIOR -->
+    <nav class="bottom-nav">
+        <div class="nav-item-wrapper" onclick="openAccountFullscreen()">
+            <div class="circular-btn">🏛️</div>
+            <span class="nav-label">Conta</span>
+        </div>
+        <div class="nav-item-wrapper" onclick="openManageModal()">
+            <div class="circular-btn" title="Painel Central">📦</div>
+            <span class="nav-label">Painel</span>
+        </div>
+        <div class="nav-item-wrapper" onclick="openSettingsModal()">
+            <div class="circular-btn">⚙️</div>
+            <span class="nav-label">Ajustes</span>
+        </div>
+    </nav>
+
+    <script>
+        const levelsGoals = [
+            { level: 1, target: 10000.00 },
+            { level: 2, target: 25000.00 },
+            { level: 3, target: 50000.00 },
+            { level: 4, target: 100000.00 },
+            { level: 5, target: 200000.00 },
+            { level: 6, target: 350000.00 },
+            { level: 7, target: 550000.00 },
+            { level: 8, target: 800000.00 },
+            { level: 9, target: 1200000.00 },
+            { level: 10, target: 2000000.00 }
+        ];
+
+        let products = JSON.parse(localStorage.getItem('loja_products')) || [];
+        let registeredUsers = JSON.parse(localStorage.getItem('loja_registered_users')) || [];
+        
+        // Conforme a regra da primeira aplicação: a foto começa vazia e não é persistida ao fechar/recarregar
+        let userData = JSON.parse(localStorage.getItem('loja_user')) || { name: 'Visitante', email: '', phone: '(11) 99999-9999', photo: '', revenue: 0.00, invoices: [], salesHistory: [] };
+        if (userData.revenue === undefined) userData.revenue = 0.00;
+        if (!userData.invoices) userData.invoices = [];
+        if (!userData.salesHistory) userData.salesHistory = [];
+        if (!userData.notifications) userData.notifications = [];
+        userData.photo = ""; // Reseta a foto por sessão conforme solicitado
+
+        let isLoggedIn = localStorage.getItem('loja_logged_in') === 'true';
+        let authMode = 'login';
+        let cart = [];
+        let activePixPayload = "";
+        let pendingCheckoutValue = 0;
+        let activeCheckoutProduct = null;
+        let currentClientData = {};
+        let customAudioUrl = localStorage.getItem('loja_custom_audio_url') || null;
+        let tempCustomAudioUrl = null;
+
+        function openReportModalFromAccount() {
+            closeModal('accountFullscreenModal');
+            updateRevenueDisplay();
+            openModal('reportModal');
+        }
+
+        function openMetricsModalFromAccount() {
+            closeModal('accountFullscreenModal');
+            openMetricsModal();
+        }
+
+        function playNotificationSound(type = 'cakto') {
+            try {
+                if (type === 'custom' && customAudioUrl) {
+                    const customAudio = new Audio(customAudioUrl);
+                    customAudio.play().catch(() => {});
+                    return;
+                }
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (type === 'cakto') {
+                    const playTone = (freq, startTime, duration) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startTime);
+                        gain.gain.setValueAtTime(0.15, audioCtx.currentTime + startTime);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + startTime + duration);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(audioCtx.currentTime + startTime);
+                        osc.stop(audioCtx.currentTime + startTime + duration);
+                    };
+                    playTone(1046.50, 0, 0.08); 
+                    playTone(1318.51, 0.08, 0.15); 
+                } else {
+                    const oscillator = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    oscillator.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+                    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    oscillator.start();
+                    oscillator.stop(audioCtx.currentTime + 0.5);
+                }
+            } catch (e) {}
+        }
+
+        function previewSound(type) {
+            playNotificationSound(type);
+            localStorage.setItem('loja_selected_sound', type);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const customInput = document.getElementById('customAudioInput');
+            if (customInput) {
+                customInput.addEventListener('change', function(event) {
+                    const file = event.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            tempCustomAudioUrl = e.target.result;
+                            const saveBtn = document.getElementById('btnSaveCustomAudio');
+                            saveBtn.disabled = false;
+                            saveBtn.style.backgroundColor = '#00e676';
+                            saveBtn.style.color = '#000';
+                            saveBtn.style.cursor = 'pointer';
+                            showToast("Áudio carregado! Clique em 'Salvar Som Personalizado'.");
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+
+            if (!isLoggedIn) {
+                openModal('authOverlay');
+            }
+            loadUserProfile();
+            renderProducts();
+            updateRevenueDisplay();
+
+            const productForm = document.getElementById('productForm');
+            if (productForm) {
+                productForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const fileInput = document.getElementById('prodImgInput');
+                    const file = fileInput.files ? fileInput.files[0] : null;
+
+                    const name = document.getElementById('prodName').value;
+                    const price = parseFloat(document.getElementById('prodPrice').value);
+                    const seller = document.getElementById('sellerName').value || userData.name;
+                    const sellerPhone = document.getElementById('sellerPhoneInput').value || userData.phone;
+                    const pixKey = document.getElementById('pixKey').value;
+                    const pixPayload = document.getElementById('pixPayloadInput').value.trim();
+                    const desc = document.getElementById('prodDesc').value;
+
+                    const saveProductData = (imageUrl) => {
+                        const newProduct = {
+                            id: Date.now(),
+                            sellerName: seller,
+                            sellerPhone: sellerPhone,
+                            pixKey: pixKey,
+                            customPixPayload: pixPayload,
+                            name: name,
+                            desc: desc,
+                            price: price,
+                            image: imageUrl
+                        };
+                        products.unshift(newProduct);
+                        localStorage.setItem('loja_products', JSON.stringify(products));
+                        renderProducts();
+                        renderManageProducts();
+                        closeModal('addProductModal');
+                        productForm.reset();
+                        document.getElementById('sellerName').value = userData.name;
+                        document.getElementById('sellerPhoneInput').value = userData.phone || '';
+                        showToast("Produto publicado com sucesso!");
+                    };
+
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            saveProductData(e.target.result);
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        saveProductData('https://via.placeholder.com/150');
+                    }
+                });
+            }
+
+            const checkoutForm = document.getElementById('checkoutForm');
+            if (checkoutForm) {
+                checkoutForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    currentClientData = {
+                        name: document.getElementById('clientNameInput').value,
+                        email: document.getElementById('clientEmailInput').value,
+                        phone: document.getElementById('clientPhoneInput').value,
+                        document: document.getElementById('clientDocInput').value,
+                        address: document.getElementById('clientAddressInput').value
+                    };
+
+                    closeModal('clientModal');
+                    closeModal('manageModal');
+                    showToast('Gerando pagamento...');
+                    setupCheckoutModal(activeCheckoutProduct ? activeCheckoutProduct.name : "Pedido", pendingCheckoutValue, activeCheckoutProduct);
+                    checkoutForm.reset();
+                });
+            }
+
+            const fullscreenSettingsForm = document.getElementById('fullscreenSettingsForm');
+            if (fullscreenSettingsForm) {
+                fullscreenSettingsForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const fileInput = document.getElementById('fsProfilePicInput');
+                    const file = fileInput.files ? fileInput.files[0] : null;
+
+                    userData.name = document.getElementById('fsSettingsUserName').value.trim();
+                    userData.phone = document.getElementById('fsSettingsUserPhone').value.trim();
+
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            userData.photo = e.target.result; // Foto temporária na sessão
+                            saveAndApplyUserData();
+                            showToast("Perfil atualizado (foto temporária)!");
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        saveAndApplyUserData();
+                        showToast("Perfil atualizado com sucesso!");
+                    }
+                });
+            }
+
+            const forgotPasswordForm = document.getElementById('forgotPasswordForm');
+            if (forgotPasswordForm) {
+                forgotPasswordForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const email = document.getElementById('forgotEmail').value.trim().toLowerCase();
+                    const newPassword = document.getElementById('forgotNewPassword').value;
+
+                    let userIndex = registeredUsers.findIndex(u => u.email.toLowerCase() === email);
+                    if (userIndex !== -1) {
+                        registeredUsers[userIndex].password = newPassword;
+                        localStorage.setItem('loja_registered_users', JSON.stringify(registeredUsers));
+                        showToast("Nova senha salva com sucesso!");
+                        closeModal('forgotPasswordModal');
+                        openModal('authOverlay');
+                        forgotPasswordForm.reset();
+                    } else {
+                        alert("Usuário não encontrado!");
+                    }
+                });
+            }
+        });
+
+        function notifySellerPaymentDone() {
+            closeModal('checkoutOverlay');
+            if (activeCheckoutProduct) {
+                const saleValue = pendingCheckoutValue;
+                const pName = activeCheckoutProduct.name;
+                const notifId = 'TX-' + Date.now();
+
+                const notificationObj = {
+                    id: notifId,
+                    msg: `⚡ Pagamento efetuado pelo comprador ${currentClientData.name} para o produto "${pName}" (R$ ${saleValue.toFixed(2)}).`,
+                    date: new Date().toLocaleTimeString(),
+                    confirmed: false,
+                    saleData: {
+                        productName: pName,
+                        price: saleValue,
+                        clientData: currentClientData
+                    }
+                };
+
+                if (!userData.notifications) userData.notifications = [];
+                userData.notifications.unshift(notificationObj);
+                saveAndApplyUserData();
+
+                const sound = localStorage.getItem('loja_selected_sound') || 'cakto';
+                playNotificationSound(sound);
+                showToast("Pagamento enviado! Aguardando confirmação do vendedor.");
+            }
+        }
+
+        function sellerConfirmPayment(notifId) {
+            const notif = userData.notifications.find(n => n.id === notifId);
+            if (!notif || notif.confirmed) return;
+
+            notif.confirmed = true;
+            
+            const saleValue = notif.saleData.price;
+            const pName = notif.saleData.productName;
+            const cData = notif.saleData.clientData;
+
+            userData.salesHistory.push({
+                productName: pName,
+                price: saleValue,
+                timestamp: Date.now()
+            });
+
+            userData.revenue = (userData.revenue || 0) + saleValue;
+
+            const invoiceObj = {
+                id: 'NF-' + Math.floor(100000 + Math.random() * 900000),
+                productName: pName,
+                value: saleValue,
+                clientName: cData.name || "Não informado",
+                clientEmail: cData.email || "Não informado",
+                clientPhone: cData.phone || "Não informado",
+                clientDoc: cData.document || "Não informado",
+                clientAddress: cData.address || "Não informado",
+                date: new Date().toLocaleString()
+            };
+            
+            if (!userData.invoices) userData.invoices = [];
+            userData.invoices.unshift(invoiceObj);
+
+            saveAndApplyUserData();
+            updateRevenueDisplay();
+            openNotifications();
+            showToast("Compra confirmada pelo vendedor com sucesso!");
+        }
+
+        function openForgotPasswordModal() {
+            closeModal('authOverlay');
+            openModal('forgotPasswordModal');
+        }
+
+        function playCustomAudioFile() {
+            if (!customAudioUrl && !tempCustomAudioUrl) return alert("Nenhum áudio salvo.");
+            new Audio(tempCustomAudioUrl || customAudioUrl).play().catch(()=>{});
+        }
+
+        function saveCustomAudioSetting() {
+            if (!tempCustomAudioUrl) return;
+            customAudioUrl = tempCustomAudioUrl;
+            localStorage.setItem('loja_custom_audio_url', customAudioUrl);
+            localStorage.setItem('loja_selected_sound', 'custom');
+            document.getElementById('soundSelector').value = 'custom';
+            showToast("Som personalizado salvo permanentemente!");
+        }
+
+        function openNotifications() {
+            const list = document.getElementById('notificationsList');
+            document.getElementById('soundSelector').value = localStorage.getItem('loja_selected_sound') || 'cakto';
+            const notifs = userData.notifications || [];
+            
+            list.innerHTML = notifs.length === 0 
+                ? '<p style="color:#a0aec0; text-align:center; padding: 20px;">Nenhuma notificação.</p>' 
+                : notifs.map(n => {
+                    let confirmButtonHTML = '';
+                    if (n.saleData) {
+                        if (n.confirmed) {
+                            confirmButtonHTML = `<div style="margin-top: 6px; padding: 4px 8px; background: #003311; border: 1px solid #00e676; color: #00e676; border-radius: 4px; font-size: 0.75rem; font-weight: bold; text-align: center;">✔ Confirmado</div>`;
+                        } else {
+                            confirmButtonHTML = `<button type="button" class="btn-main" style="margin-top: 6px; padding: 6px; font-size: 0.75rem; background-color: #ffb74d; color: #000;" onclick="sellerConfirmPayment('${n.id}')">⏳ Confirmar Pagamento</button>`;
+                        }
+                    }
+                    return `
+                        <div style="padding: 10px; border-bottom: 1px solid #1c2321; font-size: 0.85rem;">
+                            <b style="color:#00e676;">${n.date}</b><br>${n.msg}
+                            ${confirmButtonHTML}
+                        </div>
+                    `;
+                }).join('');
+            openModal('notificationModal');
+        }
+
+        function updateRevenueDisplay() {
+            const userRevenue = userData.revenue || 0.00;
+            let nextTarget = levelsGoals[0].target;
+            let currentLevel = 1;
+
+            for (let i = 0; i < levelsGoals.length; i++) {
+                if (userRevenue >= levelsGoals[i].target) {
+                    currentLevel = levelsGoals[i].level;
+                }
+            }
+            for (let i = 0; i < levelsGoals.length; i++) {
+                if (userRevenue < levelsGoals[i].target) {
+                    nextTarget = levelsGoals[i].target;
+                    break;
+                }
+                if (i === levelsGoals.length - 1) nextTarget = levelsGoals[i].target;
+            }
+
+            document.getElementById('accountRevenueDisplay').textContent = `R$ ${userRevenue.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            document.getElementById('accountMetaText').textContent = `de R$ ${nextTarget.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+            
+            let percentage = nextTarget > 0 ? Math.min(Math.max((userRevenue / nextTarget) * 100, 0), 100) : 100;
+            document.getElementById('accountPercentText').textContent = `${Math.floor(percentage)}% da meta`;
+            document.getElementById('accountProgressBar').style.width = percentage + '%';
+
+            renderLevelsTable(currentLevel);
+            renderInvoiceList();
+        }
+
+        function renderInvoiceList() {
+            const container = document.getElementById('invoiceContainerList');
+            if (!container) return;
+            const invoices = userData.invoices || [];
+            if (invoices.length === 0) {
+                container.innerHTML = `<p style="font-size: 0.75rem; color: #a0aec0;">Nenhuma nota fiscal gerada ainda.</p>`;
+                return;
+            }
+            container.innerHTML = invoices.map(inv => `
+                <div class="invoice-box">
+                    <div style="display:flex; justify-content:space-between; margin-bottom: 4px;">
+                        <b style="color:#00e676;">${inv.id}</b>
+                        <span style="color:#fff;">R$ ${inv.value.toFixed(2)}</span>
+                    </div>
+                    <div>Produto: <b>${inv.productName}</b></div>
+                    <div style="margin-top:4px; border-top:1px dashed #1c2321; padding-top:4px;">
+                        <div>Comprador: <b>${inv.clientName}</b></div>
+                        <div>E-mail: <b>${inv.clientEmail}</b></div>
+                        <div>Telefone: <b>${inv.clientPhone}</b></div>
+                        <div>CPF/CNPJ: <b>${inv.clientDoc}</b></div>
+                        <div>Endereço: <b>${inv.clientAddress}</b></div>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #888; margin-top: 3px;">Emitida em: ${inv.date}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderLevelsTable(activeLevelNum) {
+            const tbody = document.getElementById('levelsTableBody');
+            if (!tbody) return;
+            tbody.innerHTML = levelsGoals.map(lg => {
+                const isActive = lg.level === activeLevelNum;
+                return `
+                    <tr class="${isActive ? 'active-level' : ''}">
+                        <td style="padding: 8px; border-bottom: 1px solid #1c2321; ${isActive ? 'color:#00e676; font-weight:bold;' : ''}">Nível ${lg.level} ${isActive ? '⭐ (Atual)' : ''}</td>
+                        <td style="padding: 8px; border-bottom: 1px solid #1c2321; ${isActive ? 'color:#00e676; font-weight:bold;' : ''}">R$ ${lg.target.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openMetricsModal() {
+            const todayDateString = new Date().toDateString();
+            let periodsData = { 'Hoje': {}, 'Meses (Geral)': {} };
+            const sales = userData.salesHistory || [];
+            sales.forEach(sale => {
+                const saleDate = new Date(sale.timestamp);
+                const pName = sale.productName || 'Produto';
+                const pVal = sale.price || 0;
+                if (!periodsData['Meses (Geral)'][pName]) periodsData['Meses (Geral)'][pName] = { count: 0, total: 0 };
+                periodsData['Meses (Geral)'][pName].count++;
+                periodsData['Meses (Geral)'][pName].total += pVal;
+                if (saleDate.toDateString() === todayDateString) {
+                    if (!periodsData['Hoje'][pName]) periodsData['Hoje'][pName] = { count: 0, total: 0 };
+                    periodsData['Hoje'][pName].count++;
+                    periodsData['Hoje'][pName].total += pVal;
+                }
+            });
+
+            const gridContainer = document.getElementById('metricsGridContent');
+            gridContainer.innerHTML = Object.keys(periodsData).map(pk => `
+                <div class="metric-box">
+                    <div class="metric-label">📅 ${pk}</div>
+                    ${Object.keys(periodsData[pk]).length === 0 ? '<div style="font-size:0.8rem; color:#a0aec0;">Nenhuma venda.</div>' : Object.keys(periodsData[pk]).map(pName => `
+                        <div class="metric-item-row">
+                            <span><b>${pName}</b> (${periodsData[pk][pName].count} un)</span>
+                            <span style="color:#00e676; font-weight:bold;">R$ ${periodsData[pk][pName].total.toFixed(2)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `).join('');
+            openModal('metricsModal');
+        }
+
+        function switchAuthTab(mode) {
+            authMode = mode;
+            document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+            document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+            document.getElementById('authTitle').textContent = mode === 'login' ? 'Acessar Conta' : 'Criar Nova Conta';
+            document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Entrar' : 'Cadastrar';
+            document.getElementById('authName').style.display = mode === 'register' ? 'block' : 'none';
+            document.getElementById('authPhone').style.display = mode === 'register' ? 'block' : 'none';
+        }
+
+        document.getElementById('authForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('authEmail').value.trim().toLowerCase();
+            const password = document.getElementById('authPassword').value;
+
+            if (authMode === 'register') {
+                const name = document.getElementById('authName').value.trim();
+                const phone = document.getElementById('authPhone').value.trim();
+                userData = { name: name || 'Usuário', email: email, phone: phone, photo: '', revenue: 0.00, invoices: [], salesHistory: [], notifications: [] };
+                registeredUsers.push({ email, password, name: userData.name, phone, revenue: 0, invoices: [], salesHistory: [], notifications: [] });
+                localStorage.setItem('loja_registered_users', JSON.stringify(registeredUsers));
+                isLoggedIn = true;
+                localStorage.setItem('loja_logged_in', 'true');
+                
+                // Persiste apenas dados textuais, ignorando a foto conforme regra solicitada
+                const dataToSave = { name: userData.name, email: userData.email, phone: userData.phone, photo: "", revenue: userData.revenue, invoices: userData.invoices, salesHistory: userData.salesHistory, notifications: userData.notifications };
+                localStorage.setItem('loja_user', JSON.stringify(dataToSave));
+                
+                loadUserProfile();
+                closeModal('authOverlay');
+                showToast("Conta criada com sucesso!");
+            } else {
+                const existingUser = registeredUsers.find(u => u.email === email);
+                if (!existingUser) { switchAuthTab('register'); return; }
+                if (existingUser.password !== password) { alert("Senha incorreta!"); return; }
+                userData = existingUser;
+                if (!userData.notifications) userData.notifications = [];
+                userData.photo = ""; // Garante que a foto inicie vazia
+                isLoggedIn = true;
+                localStorage.setItem('loja_logged_in', 'true');
+                
+                const dataToSave = { name: userData.name, email: userData.email, phone: userData.phone, photo: "", revenue: userData.revenue, invoices: userData.invoices, salesHistory: userData.salesHistory, notifications: userData.notifications };
+                localStorage.setItem('loja_user', JSON.stringify(dataToSave));
+                
+                loadUserProfile();
+                closeModal('authOverlay');
+                showToast("Sessão iniciada!");
+            }
+            renderProducts();
+        });
+
+        function logoutUser() {
+            isLoggedIn = false;
+            localStorage.setItem('loja_logged_in', 'false');
+            closeModal('settingsModal');
+            closeModal('accountFullscreenModal');
+            openModal('authOverlay');
+        }
+
+        function loadUserProfile() {
+            document.getElementById('displayHeaderUser').textContent = `Olá, ${userData.name}`;
+            document.getElementById('sellerName').value = userData.name;
+            document.getElementById('sellerPhoneInput').value = userData.phone || '';
+            document.getElementById('fullscreenUserName').textContent = userData.name;
+            document.getElementById('fullscreenUserEmail').textContent = userData.email || '';
+            document.getElementById('fsSettingsUserName').value = userData.name;
+            document.getElementById('fsSettingsUserPhone').value = userData.phone || '';
+
+            const updateAvatar = (containerId, initialsId) => {
+                const avatarDiv = document.getElementById(containerId);
+                if (userData.photo) {
+                    avatarDiv.innerHTML = `<img src="${userData.photo}" alt="Perfil">`;
+                } else {
+                    const initials = userData.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'LO';
+                    avatarDiv.innerHTML = `<span id="${initialsId}">${initials}</span>`;
+                }
+            };
+            updateAvatar('avatarContainer', 'avatarInitials');
+            updateAvatar('fullscreenAvatarContainer', 'fullscreenAvatarInitials');
+        }
+
+        function openAccountFullscreen() {
+            loadUserProfile();
+            updateRevenueDisplay();
+            openModal('accountFullscreenModal');
+        }
+
+        function openSettingsModal() {
+            loadUserProfile();
+            openModal('settingsModal');
+        }
+
+        function saveAndApplyUserData() {
+            const dataToSave = { 
+                name: userData.name, 
+                email: userData.email,
+                phone: userData.phone, 
+                photo: "", // Foto ignorada na persistência conforme solicitado
+                revenue: userData.revenue,
+                invoices: userData.invoices,
+                salesHistory: userData.salesHistory,
+                notifications: userData.notifications
+            };
+            localStorage.setItem('loja_user', JSON.stringify(dataToSave));
+            
+            const idx = registeredUsers.findIndex(u => u.email === userData.email);
+            if (idx !== -1) {
+                registeredUsers[idx].name = userData.name;
+                registeredUsers[idx].phone = userData.phone;
+                localStorage.setItem('loja_registered_users', JSON.stringify(registeredUsers));
+            }
+            loadUserProfile();
+            closeModal('settingsModal');
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('productsGrid');
+            if (products.length === 0) {
+                grid.innerHTML = '<p style="text-align:center; color:#a0aec0; grid-column: 1/-1; padding: 20px;">Nenhum produto cadastrado.</p>';
+                return;
+            }
+            grid.innerHTML = products.map(p => {
+                const isOwner = p.sellerName && userData.name && (p.sellerName.trim().toLowerCase() === userData.name.trim().toLowerCase());
+                const phoneDisplay = p.sellerPhone ? `📞 Tel: ${p.sellerPhone}` : '';
+                return `
+                    <div class="product-card">
+                        <div>
+                            <img src="${p.image}">
+                            <h4 style="color:#fff;">${p.name}</h4>
+                            <p style="font-size: 0.75rem; color:#00e676;">Vendedor: ${p.sellerName || 'Usuário'}</p>
+                            ${phoneDisplay ? `<p style="font-size: 0.75rem; color:#a0aec0; margin-top: 2px;">${phoneDisplay}</p>` : ''}
+                            <p style="font-size: 0.8rem; color:#a0aec0; margin-top: 5px;">${p.desc}</p>
+                        </div>
+                        <div>
+                            <p style="color:#00e676; font-weight:bold; margin: 10px 0; font-size: 1.1rem;">R$ ${parseFloat(p.price).toFixed(2)}</p>
+                            ${isOwner ? `
+                                <button class="btn-edit" onclick='openEditModal(${p.id})'>✏️ Editar</button>
+                                <button class="btn-danger" onclick='deleteProduct(${p.id})'>🗑️ Excluir</button>
+                            ` : `
+                                <button class="btn-main" onclick='openClientModal(${JSON.stringify(p)})'>⚡ Comprar Agora</button>
+                                <button class="btn-secondary" onclick='addToCart(${JSON.stringify(p)})'>🛒 Add ao Carrinho</button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openManageModal() {
+            products = JSON.parse(localStorage.getItem('loja_products')) || [];
+            renderManageProducts();
+            openModal('manageModal');
+        }
+
+        function renderManageProducts() {
+            const list = document.getElementById('manageProductsList');
+            const term = document.getElementById('manageSearchInput').value.toLowerCase();
+            const filtered = products.filter(p => p.name.toLowerCase().includes(term) || (p.sellerName && p.sellerName.toLowerCase().includes(term)));
+
+            if (filtered.length === 0) {
+                list.innerHTML = '<p style="text-align:center; color:#a0aec0; padding: 20px 0;">Nenhum produto encontrado.</p>';
+                return;
+            }
+            list.innerHTML = filtered.map(p => {
+                const isOwner = p.sellerName && userData.name && (p.sellerName.trim().toLowerCase() === userData.name.trim().toLowerCase());
+                const phoneDisplay = p.sellerPhone ? `📞 ${p.sellerPhone}` : '';
+                return `
+                    <div class="manage-product-item">
+                        <img src="${p.image}">
+                        <div class="manage-product-info">
+                            <h5>${p.name}</h5>
+                            <p style="font-size:0.75rem; color:#a0aec0;">Vendedor: <b>${p.sellerName || 'Usuário'}</b> ${phoneDisplay ? ' | ' + phoneDisplay : ''}</p>
+                            <p>R$ ${parseFloat(p.price).toFixed(2)}</p>
+                        </div>
+                        <div class="manage-product-actions">
+                            ${isOwner ? `
+                                <button class="btn-edit" style="padding:6px; font-size:0.75rem;" onclick='openEditModal(${p.id})'>✏️ Editar</button>
+                                <button class="btn-danger" style="padding:6px; font-size:0.75rem;" onclick='deleteProduct(${p.id})'>🗑️ Excluir</button>
+                            ` : `
+                                <button class="btn-main" style="padding:6px; font-size:0.75rem;" onclick='openClientModal(${JSON.stringify(p)})'>⚡ Comprar</button>
+                                <button class="btn-secondary" style="padding:6px; font-size:0.75rem;" onclick='addToCart(${JSON.stringify(p)})'>🛒 Carrinho</button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openEditModal(id) {
+            const p = products.find(prod => prod.id === id);
+            if (!p) return;
+            document.getElementById('editProdId').value = p.id;
+            document.getElementById('editSellerName').value = p.sellerName || '';
+            document.getElementById('editSellerPhone').value = p.sellerPhone || '';
+            document.getElementById('editPixKey').value = p.pixKey || '';
+            document.getElementById('editPixPayloadInput').value = p.customPixPayload || '';
+            document.getElementById('editProdName').value = p.name || '';
+            document.getElementById('editProdDesc').value = p.desc || '';
+            document.getElementById('editProdPrice').value = p.price || '';
+            openModal('editProductOverlay');
+        }
+
+        document.getElementById('editProductForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const prodId = Number(document.getElementById('editProdId').value);
+            const idx = products.findIndex(p => p.id === prodId);
+            if (idx !== -1) {
+                const fileInput = document.getElementById('editProdImgInput');
+                const file = fileInput.files ? fileInput.files[0] : null;
+
+                const updateFields = (imageUrl) => {
+                    products[idx].sellerName = document.getElementById('editSellerName').value;
+                    products[idx].sellerPhone = document.getElementById('editSellerPhone').value;
+                    products[idx].pixKey = document.getElementById('editPixKey').value;
+                    products[idx].customPixPayload = document.getElementById('editPixPayloadInput').value.trim();
+                    products[idx].name = document.getElementById('editProdName').value;
+                    products[idx].desc = document.getElementById('editProdDesc').value;
+                    products[idx].price = parseFloat(document.getElementById('editProdPrice').value);
+                    
+                    if (imageUrl) {
+                        products[idx].image = imageUrl;
+                    }
+
+                    localStorage.setItem('loja_products', JSON.stringify(products));
+                    renderProducts();
+                    renderManageProducts();
+                    closeModal('editProductOverlay');
+                    showToast("Produto atualizado com sucesso!");
+                };
+
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        updateFields(e.target.result);
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    updateFields(null);
+                }
+            }
+        });
+
+        function deleteProduct(id) {
+            if (confirm("Deseja realmente excluir este produto?")) {
+                products = products.filter(p => p.id !== id);
+                cart = cart.filter(c => c.id !== id);
+                localStorage.setItem('loja_products', JSON.stringify(products));
+                updateBadge();
+                renderProducts();
+                renderManageProducts();
+                showToast("Produto removido!");
+            }
+        }
+
+        async function sendSupportMessageDirect() {
+            const messageText = document.getElementById('supportMessage').value.trim();
+            if (!messageText) return alert("Digite sua mensagem!");
+            showToast("Mensagem enviada!");
+            closeModal('supportModal');
+            document.getElementById('supportMessage').value = '';
+        }
+
+        function addToCart(p) {
+            if (!cart.find(c => c.id === p.id)) {
+                cart.push(p);
+                updateBadge();
+                showToast("Adicionado ao carrinho!");
+            }
+        }
+
+        function updateBadge() { document.getElementById('cartBadgeCount').textContent = cart.length; }
+
+        function openCart() {
+            const list = document.getElementById('cartItemsList');
+            list.innerHTML = cart.length === 0 ? '<p style="color:#a0aec0;">Carrinho vazio.</p>' : cart.map((item, i) => `
+                <div class="cart-item">
+                    <span>${item.name} - R$ ${parseFloat(item.price).toFixed(2)}</span>
+                    <button type="button" style="background:none; border:none; color:#ff5555; cursor:pointer;" onclick="removeFromCart(${i})">🗑️</button>
+                </div>
+            `).join('');
+            document.getElementById('cartTotalText').textContent = `Total: R$ ${cart.reduce((acc, c) => acc + parseFloat(c.price), 0).toFixed(2)}`;
+            openModal('cartOverlay');
+        }
+
+        function removeFromCart(i) {
+            cart.splice(i, 1);
+            updateBadge();
+            openCart();
+        }
+
+        function openClientModal(product) {
+            activeCheckoutProduct = product;
+            pendingCheckoutValue = parseFloat(product.price);
+            openModal('clientModal');
+        }
+
+        function proceedToCheckoutFromCart() {
+            if (cart.length === 0) return alert("Carrinho vazio.");
+            activeCheckoutProduct = cart[0];
+            pendingCheckoutValue = cart.reduce((acc, c) => acc + parseFloat(c.price), 0);
+            closeModal('cartOverlay');
+            openModal('clientModal');
+        }
+
+        function setupCheckoutModal(title, total, primarySeller) {
+            document.getElementById('checkoutDetailsText').textContent = `${title} — Total: R$ ${total.toFixed(2)}`;
+            document.getElementById('qrcode').innerHTML = "";
+            const pixKey = (primarySeller && primarySeller.pixKey) ? primarySeller.pixKey : "12345678900";
+            activePixPayload = `00020126360014BR.GOV.BCB.PIX0114${pixKey}520400005303986540${total.toFixed(2)}5802BR5909RECEBEDOR6009SAO_PAULO62070503***6304`;
+            new QRCode(document.getElementById("qrcode"), { text: activePixPayload, width: 160, height: 160 });
+            openModal('checkoutOverlay');
+        }
+
+        function copyPixToClipboard() {
+            navigator.clipboard.writeText(activePixPayload).then(() => {
+                const btn = document.getElementById('btnCopyPix');
+                btn.textContent = "✅ Código Copiado!";
+                setTimeout(() => { btn.textContent = "Copiar Código Pix"; }, 2000);
+            });
+        }
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.style.visibility = "visible";
+            setTimeout(() => { toast.style.visibility = "hidden"; }, 3000);
+        }
+    </script>
+</body>
+</html>
